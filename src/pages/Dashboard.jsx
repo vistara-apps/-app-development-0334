@@ -1,205 +1,279 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
+import { ProgressBar } from '../components/ui/ProgressBar'
+import { SpinWheel } from '../components/SpinWheel'
+import { usePresale } from '../contexts/PresaleContext'
+import { useUser } from '../contexts/UserContext'
 import { 
   TrendingUp, 
   Users, 
-  Trophy, 
-  Sparkles,
+  Clock, 
   Coins,
-  Clock,
+  Trophy,
+  Star,
+  Zap,
   Target
 } from 'lucide-react'
-import { useWallet } from '../contexts/WalletContext'
-import { useData } from '../contexts/DataContext'
-import Card from '../components/ui/Card'
-import Button from '../components/ui/Button'
-import ProgressBar from '../components/ui/ProgressBar'
 
-const Dashboard = () => {
-  const { isConnected } = useWallet()
-  const { userData, presaleData, leaderboardData } = useData()
+export function Dashboard() {
+  const { presaleData, getProgressPercentage, getDaysRemaining } = usePresale()
+  const { user } = useUser()
 
-  if (!isConnected) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <motion.div 
-          className="text-center space-y-6"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <h1 className="text-4xl font-bold text-text">Welcome to Solana Presale Pro</h1>
-          <p className="text-xl text-muted max-w-2xl">
-            Gamify your token launch with leaderboards, daily spins, and exclusive NFT rewards.
-            Connect your wallet to get started.
-          </p>
-        </motion.div>
-      </div>
-    )
-  }
+  const stats = [
+    {
+      title: 'Raised Amount',
+      value: `$${(presaleData.raisedAmountUSD / 1000000).toFixed(2)}M`,
+      subtext: `of $${(presaleData.hardCap / 1000000).toFixed(1)}M goal`,
+      icon: TrendingUp,
+      color: 'text-green-500'
+    },
+    {
+      title: 'Progress',
+      value: `${getProgressPercentage().toFixed(1)}%`,
+      subtext: 'of hard cap reached',
+      icon: Target,
+      color: 'text-primary'
+    },
+    {
+      title: 'Days Remaining',
+      value: getDaysRemaining(),
+      subtext: 'until presale ends',
+      icon: Clock,
+      color: 'text-orange-500'
+    },
+    {
+      title: 'Token Price',
+      value: `$${presaleData.tokenPrice}`,
+      subtext: 'per SPRO token',
+      icon: Coins,
+      color: 'text-accent'
+    }
+  ]
 
-  const userRank = leaderboardData.findIndex(user => user.walletAddress === userData?.walletAddress) + 1
+  const userStats = user ? [
+    {
+      title: 'Leaderboard Score',
+      value: user.leaderboardScore.toLocaleString(),
+      icon: Trophy,
+      color: 'text-yellow-500'
+    },
+    {
+      title: 'NFT Badges',
+      value: user.earnedNFTs.length,
+      icon: Star,
+      color: 'text-purple-500'
+    },
+    {
+      title: 'Spin Attempts',
+      value: user.spinAttempts,
+      icon: Zap,
+      color: 'text-blue-500'
+    },
+    {
+      title: 'Total Referrals',
+      value: user.totalReferrals,
+      icon: Users,
+      color: 'text-green-500'
+    }
+  ] : []
 
   return (
     <div className="space-y-8">
+      {/* Hero Section */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="space-y-2"
+        className="text-center space-y-4"
       >
-        <h1 className="text-3xl font-bold text-text">Dashboard</h1>
-        <p className="text-muted">Track your progress and participate in the presale</p>
+        <h1 className="text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          Solana Presale Pro
+        </h1>
+        <p className="text-xl text-muted max-w-2xl mx-auto">
+          Gamify Your Token Launch. Boost Engagement. Drive Sales.
+        </p>
+        {user && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="inline-flex items-center space-x-2 bg-primary/10 text-primary px-4 py-2 rounded-lg"
+          >
+            <Users className="w-4 h-4" />
+            <span className="text-sm font-medium">
+              Welcome back, {user.walletAddress.slice(0, 6)}...{user.walletAddress.slice(-4)}
+            </span>
+          </motion.div>
+        )}
       </motion.div>
 
-      {/* Stats Grid */}
+      {/* Presale Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <TrendingUp className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Your Score</p>
-              <p className="text-2xl font-bold text-text">{userData?.leaderboardScore || 0}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-accent/10 rounded-lg">
-              <Trophy className="w-6 h-6 text-accent" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Rank</p>
-              <p className="text-2xl font-bold text-text">
-                {userRank > 0 ? `#${userRank}` : '-'}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-green-500/10 rounded-lg">
-              <Coins className="w-6 h-6 text-green-500" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Contributed</p>
-              <p className="text-2xl font-bold text-text">
-                ${userData?.totalContributed?.toLocaleString() || 0}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-yellow-500/10 rounded-lg">
-              <Sparkles className="w-6 h-6 text-yellow-500" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Spins Left</p>
-              <p className="text-2xl font-bold text-text">{userData?.spinAttempts || 0}</p>
-            </div>
-          </div>
-        </Card>
+        {stats.map((stat, index) => {
+          const Icon = stat.icon
+          return (
+            <motion.div
+              key={stat.title}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted">{stat.title}</p>
+                      <p className="text-2xl font-bold">{stat.value}</p>
+                      <p className="text-xs text-muted">{stat.subtext}</p>
+                    </div>
+                    <Icon className={`w-8 h-8 ${stat.color}`} />
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )
+        })}
       </div>
 
-      {/* Presale Progress */}
-      {presaleData && (
-        <Card variant="gradient-border">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-text">Presale Progress</h2>
-              <div className="flex items-center space-x-2 text-sm text-muted">
-                <Clock className="w-4 h-4" />
-                <span>Ends March 1, 2024</span>
-              </div>
-            </div>
-            
+      {/* Progress Bar */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle>Presale Progress</CardTitle>
+          </CardHeader>
+          <CardContent>
             <ProgressBar
               value={presaleData.raisedAmountUSD}
               max={presaleData.hardCap}
+              animated={true}
+              showPercentage={true}
               label={`$${presaleData.raisedAmountUSD.toLocaleString()} / $${presaleData.hardCap.toLocaleString()}`}
             />
-            
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <p className="text-sm text-muted">Token Price</p>
-                <p className="text-lg font-bold text-text">${presaleData.tokenPrice}</p>
-              </div>
-              <Link to="/presale">
-                <Button variant="primary">
-                  Participate Now
-                </Button>
-              </Link>
-            </div>
-          </div>
+          </CardContent>
         </Card>
-      )}
+      </motion.div>
+
+      {/* User Stats & Spin Wheel */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* User Stats */}
+        {user && (
+          <div className="lg:col-span-2 space-y-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+            >
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Performance</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {userStats.map((stat, index) => {
+                      const Icon = stat.icon
+                      return (
+                        <div key={stat.title} className="text-center">
+                          <Icon className={`w-6 h-6 ${stat.color} mx-auto mb-2`} />
+                          <p className="text-2xl font-bold">{stat.value}</p>
+                          <p className="text-xs text-muted">{stat.title}</p>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Recent NFT Badges */}
+            {user.earnedNFTs.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+              >
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Star className="w-5 h-5 text-purple-500" />
+                      <span>Recent NFT Badges</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {user.earnedNFTs.slice(0, 4).map((nft, index) => (
+                        <div key={nft.badgeId} className="nft-badge">
+                          <h4 className="font-semibold">{nft.name}</h4>
+                          <p className="text-sm text-muted">{nft.description}</p>
+                          <p className="text-xs text-muted">
+                            {new Date(nft.mintedTimestamp).toLocaleDateString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+          </div>
+        )}
+
+        {/* Spin Wheel */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: user ? 0.7 : 0.5 }}
+          className={user ? '' : 'lg:col-span-3'}
+        >
+          <SpinWheel />
+        </motion.div>
+      </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="hover:scale-105 transition-transform cursor-pointer">
-          <Link to="/daily-spin" className="block">
-            <div className="text-center space-y-4">
-              <div className="mx-auto p-4 bg-yellow-500/10 rounded-full w-fit">
-                <Sparkles className="w-8 h-8 text-yellow-500" />
+      {user && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <a
+                  href="/presale"
+                  className="p-4 rounded-lg bg-primary/10 border border-primary/20 hover:border-primary/40 transition-colors group"
+                >
+                  <Coins className="w-6 h-6 text-primary mb-2 group-hover:scale-110 transition-transform" />
+                  <h3 className="font-semibold">Join Presale</h3>
+                  <p className="text-sm text-muted">Contribute to the token sale</p>
+                </a>
+                <a
+                  href="/staking"
+                  className="p-4 rounded-lg bg-accent/10 border border-accent/20 hover:border-accent/40 transition-colors group"
+                >
+                  <Target className="w-6 h-6 text-accent mb-2 group-hover:scale-110 transition-transform" />
+                  <h3 className="font-semibold">Stake Tokens</h3>
+                  <p className="text-sm text-muted">Earn bonus rewards</p>
+                </a>
+                <a
+                  href="/leaderboard"
+                  className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20 hover:border-yellow-500/40 transition-colors group"
+                >
+                  <Trophy className="w-6 h-6 text-yellow-500 mb-2 group-hover:scale-110 transition-transform" />
+                  <h3 className="font-semibold">View Rankings</h3>
+                  <p className="text-sm text-muted">Check your position</p>
+                </a>
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-text">Daily Spin</h3>
-                <p className="text-sm text-muted">Win tokens, NFTs, and exclusive rewards</p>
-              </div>
-              <div className="text-sm">
-                <span className="bg-primary/10 text-primary px-3 py-1 rounded-full">
-                  {userData?.spinAttempts || 0} spins available
-                </span>
-              </div>
-            </div>
-          </Link>
-        </Card>
-
-        <Card className="hover:scale-105 transition-transform cursor-pointer">
-          <Link to="/leaderboard" className="block">
-            <div className="text-center space-y-4">
-              <div className="mx-auto p-4 bg-accent/10 rounded-full w-fit">
-                <Trophy className="w-8 h-8 text-accent" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-text">Leaderboard</h3>
-                <p className="text-sm text-muted">Compete with other participants</p>
-              </div>
-              <div className="text-sm">
-                <span className="bg-accent/10 text-accent px-3 py-1 rounded-full">
-                  Current rank: #{userRank > 0 ? userRank : '-'}
-                </span>
-              </div>
-            </div>
-          </Link>
-        </Card>
-
-        <Card className="hover:scale-105 transition-transform cursor-pointer">
-          <Link to="/presale" className="block">
-            <div className="text-center space-y-4">
-              <div className="mx-auto p-4 bg-green-500/10 rounded-full w-fit">
-                <Target className="w-8 h-8 text-green-500" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-text">Join Presale</h3>
-                <p className="text-sm text-muted">Secure your token allocation</p>
-              </div>
-              <div className="text-sm">
-                <span className="bg-green-500/10 text-green-500 px-3 py-1 rounded-full">
-                  {((presaleData?.raisedAmountUSD / presaleData?.hardCap) * 100).toFixed(1)}% raised
-                </span>
-              </div>
-            </div>
-          </Link>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
     </div>
   )
 }
-
-export default Dashboard

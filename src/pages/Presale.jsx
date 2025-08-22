@@ -1,433 +1,315 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
+import { ProgressBar } from '../components/ui/ProgressBar'
+import { usePresale } from '../contexts/PresaleContext'
+import { useUser } from '../contexts/UserContext'
 import { 
   Coins, 
+  TrendingUp, 
   Clock, 
-  Target, 
-  TrendingUp,
+  Users,
   Shield,
+  Zap,
   Star,
-  DollarSign
+  Target
 } from 'lucide-react'
-import { useData } from '../contexts/DataContext'
-import Card from '../components/ui/Card'
-import Button from '../components/ui/Button'
-import Input from '../components/ui/Input'
-import ProgressBar from '../components/ui/ProgressBar'
-import Tabs from '../components/ui/Tabs'
-import Modal from '../components/ui/Modal'
 
-const Presale = () => {
-  const { userData, presaleData, contributeToPresale, loading } = useData()
-  const [amount, setAmount] = useState('')
-  const [selectedToken, setSelectedToken] = useState('USDC')
-  const [showContributionModal, setShowContributionModal] = useState(false)
-  const [showSuccessModal, setShowSuccessModal] = useState(false)
+export function Presale() {
+  const { presaleData, getProgressPercentage, getDaysRemaining, addContribution, getStakingTier } = usePresale()
+  const { user, updateUser, updateLeaderboardScore } = useUser()
+  const [contributionAmount, setContributionAmount] = useState('')
+  const [isContributing, setIsContributing] = useState(false)
 
-  const handleContribute = async () => {
-    if (!amount || isNaN(amount) || parseFloat(amount) <= 0) return
-    
-    setShowContributionModal(false)
-    const success = await contributeToPresale(parseFloat(amount), selectedToken)
-    
-    if (success) {
-      setAmount('')
-      setShowSuccessModal(true)
+  const handleContribution = async () => {
+    if (!user || !contributionAmount || isContributing) return
+
+    setIsContributing(true)
+
+    try {
+      // Simulate transaction delay
+      await new Promise(resolve => setTimeout(resolve, 2000))
+
+      const amountUSD = parseFloat(contributionAmount)
+      const tokenAmount = amountUSD / presaleData.tokenPrice
+
+      // Add contribution
+      addContribution({
+        userId: user.userId,
+        walletAddress: user.walletAddress,
+        amountUSD,
+        tokenAmount,
+        tokenSymbol: 'USDC'
+      })
+
+      // Update user stats
+      updateUser({
+        totalContributed: user.totalContributed + amountUSD
+      })
+
+      // Award leaderboard points
+      updateLeaderboardScore(Math.floor(amountUSD / 10))
+
+      setContributionAmount('')
+      alert(`Successfully contributed $${amountUSD}!`)
+    } catch (error) {
+      alert('Transaction failed. Please try again.')
+    } finally {
+      setIsContributing(false)
     }
   }
 
-  const stakingTiers = presaleData?.stakingTiersConfig || []
-  const userTier = stakingTiers.find(tier => 
-    (userData?.totalContributed || 0) >= tier.minStakeAmount
-  ) || stakingTiers[0]
+  const userTier = user ? getStakingTier(user.totalContributed) : null
 
-  const progressPercentage = presaleData ? 
-    (presaleData.raisedAmountUSD / presaleData.hardCap) * 100 : 0
-
-  const presaleTab = (
+  return (
     <div className="space-y-8">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-center space-y-4"
+      >
+        <h1 className="text-4xl font-bold">
+          {presaleData.tokenSymbol} Token Presale
+        </h1>
+        <p className="text-xl text-muted">
+          Join the revolution with early access to {presaleData.tokenSymbol} tokens
+        </p>
+      </motion.div>
+
       {/* Live Progress */}
-      <Card variant="gradient-border">
-        <div className="space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="text-2xl font-bold text-text">Solana Presale Pro Token (SPP)</h2>
-            <p className="text-muted">Join the future of gamified token launches</p>
-          </div>
-          
-          <div className="space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+      >
+        <Card variant="gradient-border">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-green-500" />
+              <span>Live Presale Progress</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
             <ProgressBar
-              value={presaleData?.raisedAmountUSD || 0}
-              max={presaleData?.hardCap || 1}
+              value={presaleData.raisedAmountUSD}
+              max={presaleData.hardCap}
+              animated={true}
+              showPercentage={true}
               className="h-4"
             />
             
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div>
+                <p className="text-2xl font-bold text-green-500">
+                  ${(presaleData.raisedAmountUSD / 1000000).toFixed(2)}M
+                </p>
                 <p className="text-sm text-muted">Raised</p>
-                <p className="text-lg font-bold text-text">
-                  ${presaleData?.raisedAmountUSD?.toLocaleString() || 0}
-                </p>
               </div>
               <div>
-                <p className="text-sm text-muted">Goal</p>
-                <p className="text-lg font-bold text-text">
-                  ${presaleData?.hardCap?.toLocaleString() || 0}
+                <p className="text-2xl font-bold text-primary">
+                  ${(presaleData.hardCap / 1000000).toFixed(1)}M
                 </p>
+                <p className="text-sm text-muted">Hard Cap</p>
               </div>
               <div>
-                <p className="text-sm text-muted">Price</p>
-                <p className="text-lg font-bold text-text">
-                  ${presaleData?.tokenPrice || 0}
+                <p className="text-2xl font-bold text-orange-500">
+                  {getDaysRemaining()}
                 </p>
+                <p className="text-sm text-muted">Days Left</p>
               </div>
               <div>
-                <p className="text-sm text-muted">Progress</p>
-                <p className="text-lg font-bold text-primary">
-                  {progressPercentage.toFixed(1)}%
+                <p className="text-2xl font-bold text-accent">
+                  ${presaleData.tokenPrice}
                 </p>
+                <p className="text-sm text-muted">Token Price</p>
               </div>
             </div>
-          </div>
-        </div>
-      </Card>
-
-      {/* Contribution Form */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card>
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-text flex items-center">
-              <Coins className="w-5 h-5 mr-2 text-primary" />
-              Contribute to Presale
-            </h3>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-muted mb-2">
-                  Amount
-                </label>
-                <Input
-                  type="number"
-                  placeholder="Enter amount"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-muted mb-2">
-                  Token
-                </label>
-                <div className="flex space-x-2">
-                  {['USDC', 'SOL'].map((token) => (
-                    <button
-                      key={token}
-                      onClick={() => setSelectedToken(token)}
-                      className={`flex-1 py-2 px-4 rounded-lg border transition-all duration-200 ${
-                        selectedToken === token
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-muted/20 bg-bg text-muted hover:text-text'
-                      }`}
-                    >
-                      {token}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              
-              {amount && (
-                <div className="p-4 bg-bg rounded-lg border border-muted/20">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted">You'll receive:</span>
-                    <span className="font-medium text-text">
-                      {(parseFloat(amount) / (presaleData?.tokenPrice || 0.1)).toLocaleString()} SPP
-                    </span>
-                  </div>
-                  {userTier && userTier.bonusPercentage > 0 && (
-                    <div className="flex justify-between text-sm mt-2">
-                      <span className="text-muted">Bonus ({userTier.name} tier):</span>
-                      <span className="font-medium text-green-500">
-                        +{((parseFloat(amount) / (presaleData?.tokenPrice || 0.1)) * userTier.bonusPercentage / 100).toLocaleString()} SPP
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-              
-              <Button
-                variant="primary"
-                onClick={() => setShowContributionModal(true)}
-                disabled={!amount || parseFloat(amount) <= 0 || loading}
-                className="w-full"
-              >
-                {loading ? 'Processing...' : 'Contribute Now'}
-              </Button>
-            </div>
-          </div>
+          </CardContent>
         </Card>
+      </motion.div>
 
-        {/* Your Stats */}
-        <Card>
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-text flex items-center">
-              <TrendingUp className="w-5 h-5 mr-2 text-accent" />
-              Your Participation
-            </h3>
-            
-            <div className="space-y-4">
-              <div className="flex justify-between">
-                <span className="text-muted">Total Contributed</span>
-                <span className="font-medium text-text">
-                  ${userData?.totalContributed?.toLocaleString() || 0}
-                </span>
-              </div>
-              
-              <div className="flex justify-between">
-                <span className="text-muted">Current Tier</span>
-                <span className={`font-medium px-2 py-1 rounded-full text-xs ${
-                  userTier?.name === 'Diamond' ? 'bg-purple-500/10 text-purple-500' :
-                  userTier?.name === 'Gold' ? 'bg-yellow-500/10 text-yellow-500' :
-                  userTier?.name === 'Silver' ? 'bg-gray-400/10 text-gray-400' :
-                  'bg-amber-600/10 text-amber-600'
-                }`}>
-                  {userTier?.name || 'Bronze'}
-                </span>
-              </div>
-              
-              <div className="flex justify-between">
-                <span className="text-muted">Bonus Rate</span>
-                <span className="font-medium text-green-500">
-                  +{userTier?.bonusPercentage || 0}%
-                </span>
-              </div>
-              
-              <div className="flex justify-between">
-                <span className="text-muted">Referral Code</span>
-                <span className="font-medium text-primary font-mono text-sm">
-                  {userData?.referralCode || 'N/A'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-    </div>
-  )
-
-  const stakingTab = (
-    <div className="space-y-8">
-      <Card>
-        <div className="space-y-6">
-          <h3 className="text-xl font-semibold text-text">Staking Tiers</h3>
-          <p className="text-muted">
-            Stake tokens to unlock higher bonus rates and exclusive perks
-          </p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {stakingTiers.map((tier) => {
-              const isCurrentTier = userTier?.tierId === tier.tierId
-              const isUnlocked = (userData?.totalContributed || 0) >= tier.minStakeAmount
-              
-              return (
-                <motion.div
-                  key={tier.tierId}
-                  className={`p-4 rounded-lg border-2 transition-all duration-200 ${
-                    isCurrentTier 
-                      ? 'border-primary bg-primary/10' 
-                      : isUnlocked
-                      ? 'border-green-500/30 bg-green-500/5'
-                      : 'border-muted/20 bg-bg'
-                  }`}
-                  whileHover={{ scale: 1.02 }}
-                >
-                  <div className="text-center space-y-3">
-                    <div className={`mx-auto p-3 rounded-full w-fit ${
-                      tier.name === 'Diamond' ? 'bg-purple-500/10' :
-                      tier.name === 'Gold' ? 'bg-yellow-500/10' :
-                      tier.name === 'Silver' ? 'bg-gray-400/10' :
-                      'bg-amber-600/10'
-                    }`}>
-                      <Star className={`w-6 h-6 ${
-                        tier.name === 'Diamond' ? 'text-purple-500' :
-                        tier.name === 'Gold' ? 'text-yellow-500' :
-                        tier.name === 'Silver' ? 'text-gray-400' :
-                        'text-amber-600'
-                      }`} />
-                    </div>
-                    
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Contribution Form */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.4 }}
+          className="lg:col-span-2"
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Coins className="w-5 h-5 text-primary" />
+                <span>Contribute to Presale</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {!user ? (
+                <div className="text-center py-8">
+                  <p className="text-muted mb-4">Connect your wallet to participate in the presale</p>
+                  <Button>Connect Wallet</Button>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-4">
                     <div>
-                      <h4 className="font-semibold text-text">{tier.name}</h4>
-                      <p className="text-sm text-muted">
-                        ${tier.minStakeAmount.toLocaleString()} min
-                      </p>
+                      <label className="block text-sm font-medium mb-2">
+                        Contribution Amount (USD)
+                      </label>
+                      <input
+                        type="number"
+                        value={contributionAmount}
+                        onChange={(e) => setContributionAmount(e.target.value)}
+                        placeholder="Enter amount..."
+                        className="w-full px-4 py-3 bg-input border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        min="1"
+                        step="1"
+                      />
                     </div>
                     
-                    <div className="text-lg font-bold text-primary">
-                      +{tier.bonusPercentage}%
-                    </div>
-                    
-                    {isCurrentTier && (
-                      <div className="bg-primary/20 text-primary text-xs px-2 py-1 rounded-full">
-                        Current Tier
+                    {contributionAmount && (
+                      <div className="p-4 bg-surface/50 rounded-lg">
+                        <p className="text-sm text-muted mb-2">You will receive:</p>
+                        <p className="text-2xl font-bold text-primary">
+                          {(parseFloat(contributionAmount) / presaleData.tokenPrice).toLocaleString()} {presaleData.tokenSymbol}
+                        </p>
+                        {userTier && (
+                          <p className="text-sm text-accent mt-1">
+                            + {userTier.bonusPercentage}% bonus from {userTier.name} tier
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
-                </motion.div>
-              )
-            })}
-          </div>
-        </div>
-      </Card>
-    </div>
-  )
 
-  const tabs = [
-    { label: 'Presale', content: presaleTab },
-    { label: 'Staking Tiers', content: stakingTab }
-  ]
+                  <Button
+                    size="lg"
+                    onClick={handleContribution}
+                    disabled={!contributionAmount || parseFloat(contributionAmount) < 1}
+                    loading={isContributing}
+                    className="w-full"
+                  >
+                    {isContributing ? 'Processing...' : 'Contribute Now'}
+                  </Button>
 
-  return (
-    <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-2"
-      >
-        <h1 className="text-3xl font-bold text-text">Token Presale</h1>
-        <p className="text-muted">Secure your SPP tokens and earn exclusive rewards</p>
-      </motion.div>
+                  <div className="text-xs text-muted space-y-1">
+                    <p>• Minimum contribution: $1 USD</p>
+                    <p>• Accepted tokens: USDC, SOL</p>
+                    <p>• Token distribution: 30 days after presale ends</p>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <Target className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Progress</p>
-              <p className="text-xl font-bold text-text">{progressPercentage.toFixed(1)}%</p>
-            </div>
-          </div>
-        </Card>
+        {/* Sidebar Info */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.6 }}
+          className="space-y-6"
+        >
+          {/* User Tier */}
+          {user && userTier && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Star className="w-5 h-5 text-yellow-500" />
+                  <span>Your Tier</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center">
+                  <div className={`w-16 h-16 rounded-full bg-gradient-to-r ${
+                    userTier.name === 'Bronze' ? 'from-orange-500 to-orange-600' :
+                    userTier.name === 'Silver' ? 'from-gray-400 to-gray-500' :
+                    userTier.name === 'Gold' ? 'from-yellow-500 to-yellow-600' :
+                    'from-purple-500 to-purple-600'
+                  } flex items-center justify-center mx-auto mb-4`}>
+                    <span className="text-white font-bold text-lg">
+                      {userTier.name[0]}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-semibold">{userTier.name} Tier</h3>
+                  <p className="text-2xl font-bold text-primary">+{userTier.bonusPercentage}%</p>
+                  <p className="text-sm text-muted">Bonus tokens</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-green-500/10 rounded-lg">
-              <DollarSign className="w-6 h-6 text-green-500" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Your Investment</p>
-              <p className="text-xl font-bold text-text">
-                ${userData?.totalContributed?.toLocaleString() || 0}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-yellow-500/10 rounded-lg">
-              <Star className="w-6 h-6 text-yellow-500" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Your Tier</p>
-              <p className="text-xl font-bold text-text">{userTier?.name || 'Bronze'}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-accent/10 rounded-lg">
-              <Clock className="w-6 h-6 text-accent" />
-            </div>
-            <div>
-              <p className="text-sm text-muted">Time Left</p>
-              <p className="text-xl font-bold text-text">15d 4h</p>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <Tabs tabs={tabs} />
-
-      {/* Contribution Confirmation Modal */}
-      <Modal
-        isOpen={showContributionModal}
-        onClose={() => setShowContributionModal(false)}
-        title="Confirm Contribution"
-      >
-        <div className="space-y-6">
-          <div className="space-y-4">
-            <div className="flex justify-between">
-              <span className="text-muted">Amount:</span>
-              <span className="font-medium text-text">{amount} {selectedToken}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Tokens to receive:</span>
-              <span className="font-medium text-text">
-                {(parseFloat(amount || 0) / (presaleData?.tokenPrice || 0.1)).toLocaleString()} SPP
-              </span>
-            </div>
-            {userTier && userTier.bonusPercentage > 0 && (
+          {/* Presale Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Shield className="w-5 h-5 text-green-500" />
+                <span>Presale Details</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="flex justify-between">
-                <span className="text-muted">Tier bonus:</span>
-                <span className="font-medium text-green-500">
-                  +{((parseFloat(amount || 0) / (presaleData?.tokenPrice || 0.1)) * userTier.bonusPercentage / 100).toLocaleString()} SPP
+                <span className="text-muted">Token Symbol:</span>
+                <span className="font-semibold">{presaleData.tokenSymbol}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Total Supply:</span>
+                <span className="font-semibold">{presaleData.totalTokensForSale.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Soft Cap:</span>
+                <span className="font-semibold">${presaleData.softCap.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Hard Cap:</span>
+                <span className="font-semibold">${presaleData.hardCap.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Start Date:</span>
+                <span className="font-semibold">
+                  {new Date(presaleData.startDate).toLocaleDateString()}
                 </span>
               </div>
-            )}
-          </div>
-          
-          <div className="flex space-x-4">
-            <Button
-              variant="secondary"
-              onClick={() => setShowContributionModal(false)}
-              className="flex-1"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={handleContribute}
-              disabled={loading}
-              className="flex-1"
-            >
-              {loading ? 'Processing...' : 'Confirm'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+              <div className="flex justify-between">
+                <span className="text-muted">End Date:</span>
+                <span className="font-semibold">
+                  {new Date(presaleData.endDate).toLocaleDateString()}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
 
-      {/* Success Modal */}
-      <Modal
-        isOpen={showSuccessModal}
-        onClose={() => setShowSuccessModal(false)}
-        title="Contribution Successful!"
-      >
-        <div className="text-center space-y-6">
-          <div className="mx-auto w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center">
-            <Shield className="w-10 h-10 text-white" />
-          </div>
-          
-          <div>
-            <h3 className="text-xl font-bold text-text mb-2">Thank You!</h3>
-            <p className="text-muted">
-              Your contribution has been successfully processed. Tokens will be distributed after the presale ends.
-            </p>
-          </div>
-          
-          <Button
-            variant="primary"
-            onClick={() => setShowSuccessModal(false)}
-            className="w-full"
-          >
-            Continue
-          </Button>
-        </div>
-      </Modal>
+          {/* Features */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Zap className="w-5 h-5 text-primary" />
+                <span>Features</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <Target className="w-4 h-4 text-green-500" />
+                <span className="text-sm">Tiered staking bonuses</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Users className="w-4 h-4 text-blue-500" />
+                <span className="text-sm">Referral rewards</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Star className="w-4 h-4 text-purple-500" />
+                <span className="text-sm">NFT badge collection</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-orange-500" />
+                <span className="text-sm">Vesting schedule</span>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
     </div>
   )
 }
-
-export default Presale

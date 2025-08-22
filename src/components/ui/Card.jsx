@@ -1,37 +1,57 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { cn } from '../../utils/cn'
+import { clsx } from 'clsx'
 
-const Card = React.forwardRef(({ 
-  className, 
-  variant = "default", 
-  children, 
-  ...props 
-}, ref) => {
-  const baseClasses = "card p-6"
-  const variantClasses = variant === "gradient-border" ? "gradient-border" : ""
-  
+export function Card({ children, className = '', variant = 'default', ...props }) {
+  const variants = {
+    default: 'glass-card',
+    'gradient-border': 'gradient-border glass-card'
+  }
+
   return (
     <motion.div
-      ref={ref}
-      className={cn(baseClasses, variantClasses, className)}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      whileHover={{ y: -2 }}
+      className={clsx(
+        'rounded-lg shadow-card',
+        variants[variant],
+        className
+      )}
       {...props}
     >
-      {variant === "gradient-border" ? (
-        <div className="relative z-10 h-full">
-          {children}
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </motion.div>
   )
-})
+}
 
-Card.displayName = "Card"
+export function CardHeader({ children, className = '', ...props }) {
+  return (
+    <div className={clsx('p-6 pb-4', className)} {...props}>
+      {children}
+    </div>
+  )
+}
 
-export default Card
+export function CardTitle({ children, className = '', ...props }) {
+  return (
+    <h3 className={clsx('text-lg font-semibold', className)} {...props}>
+      {children}
+    </h3>
+  )
+}
+
+export function CardContent({ children, className = '', ...props }) {
+  return (
+    <div className={clsx('p-6 pt-0', className)} {...props}>
+      {children}
+    </div>
+  )
+}
+
+export function CardFooter({ children, className = '', ...props }) {
+  return (
+    <div className={clsx('p-6 pt-0', className)} {...props}>
+      {children}
+    </div>
+  )
+}
